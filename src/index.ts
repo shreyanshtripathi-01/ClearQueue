@@ -38,7 +38,7 @@ app.post('/api/admin/outage', (req, res) => {
 app.post('/api/admin/retry', async (req, res) => {
   const failedJobs = await ticketQueue.getFailed();
   for (const job of failedJobs) {
-    await job.retry();
+    await ticketQueue.retryJob(job.id);
   }
   res.json({ success: true, message: `Retried ${failedJobs.length} dead letters.` });
 });

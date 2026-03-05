@@ -2,21 +2,22 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>ClearQueue | Infrastructure Control Plane</title>
-  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <title>ClearQueue | Queue Management</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-dark: #0d1117;
-      --bg-panel: #161b22;
-      --border-color: #30363d;
-      --text-main: #c9d1d9;
-      --text-muted: #8b949e;
-      --accent: #2f81f7;
-      --success: #238636;
-      --danger: #da3633;
-      --warning: #d29922;
-      --font-ui: 'Inter', -apple-system, sans-serif;
-      --font-mono: 'Fira Code', monospace;
+      --bg: #000000;
+      --bg-panel: #0a0a0a;
+      --bg-hover: #111111;
+      --border: #333333;
+      --text-main: #ededed;
+      --text-muted: #a1a1aa;
+      --accent: #ffffff;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f5a623;
+      --font-sans: 'Geist', -apple-system, sans-serif;
+      --font-mono: 'Geist Mono', monospace;
     }
 
     * { box-sizing: border-box; }
@@ -24,92 +25,94 @@
     body {
       margin: 0;
       padding: 0;
-      background-color: var(--bg-dark);
+      background-color: var(--bg);
       color: var(--text-main);
-      font-family: var(--font-ui);
+      font-family: var(--font-sans);
       height: 100vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      -webkit-font-smoothing: antialiased;
     }
 
     /* Header */
     header {
-      background: #010409;
-      padding: 12px 24px;
-      border-bottom: 1px solid var(--border-color);
+      padding: 16px 32px;
+      border-bottom: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
       align-items: center;
+      background: var(--bg);
     }
     header h1 {
-      font-size: 16px;
-      font-weight: 600;
+      font-size: 14px;
+      font-weight: 500;
       margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    /* Layout */
+    .layout {
       display: flex;
-      align-items: center;
+      flex: 1;
+      overflow: hidden;
+      padding: 32px;
+      gap: 32px;
+      max-width: 1600px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* Left Sidebar */
+    .sidebar {
+      width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 12px;
+      font-weight: 500;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .metric-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s;
+    }
+    .metric-card:hover { border-color: #555; }
+    
+    .m-val { font-size: 24px; font-weight: 500; font-family: var(--font-mono); letter-spacing: -0.05em; margin-bottom: 4px; }
+    .m-lbl { font-size: 12px; color: var(--text-muted); }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
       gap: 10px;
     }
 
-    /* Main Grid */
-    .grid-container {
-      display: grid;
-      grid-template-rows: auto 1fr 1fr;
-      gap: 20px;
-      padding: 20px;
-      flex: 1;
-      overflow: hidden;
-    }
-
-    .panel {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .panel-header {
-      background: #0d1117;
-      border-bottom: 1px solid var(--border-color);
-      padding: 10px 16px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    /* Top Row: Controls & Metrics */
-    .top-row {
-      display: flex;
-      gap: 20px;
-    }
-    
-    .control-panel {
-      flex: 1;
-      display: flex;
-      gap: 12px;
-      padding: 16px;
-    }
-    
-    .metrics-panel {
-      flex: 2;
-      display: flex;
-      gap: 12px;
-      padding: 16px;
-    }
-
     .btn {
-      background: #21262d;
-      border: 1px solid rgba(240, 246, 252, 0.1);
+      background: var(--bg);
+      border: 1px solid var(--border);
       color: var(--text-main);
-      padding: 8px 16px;
+      padding: 10px 16px;
       border-radius: 6px;
-      font-family: var(--font-ui);
+      font-family: var(--font-sans);
       font-size: 13px;
       font-weight: 500;
       cursor: pointer;
@@ -117,204 +120,211 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      transition: 0.2s;
+      transition: all 0.2s;
     }
-    .btn:hover { background: #30363d; border-color: #8b949e; }
-    .btn-primary { background: var(--success); border-color: rgba(240, 246, 252, 0.1); color: white; }
-    .btn-primary:hover { background: #2ea043; }
-    .btn-danger { background: transparent; border-color: var(--danger); color: #ff7b72; }
-    .btn-danger.active { background: var(--danger); color: white; }
+    .btn:hover { background: var(--bg-hover); border-color: #555; }
+    .btn-primary { background: var(--text-main); color: var(--bg); border-color: var(--text-main); }
+    .btn-primary:hover { background: #d4d4d8; border-color: #d4d4d8; }
+    .btn-danger { color: var(--danger); border-color: rgba(239, 68, 68, 0.3); }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.5); }
+    .btn-danger.active { background: var(--danger); color: white; border-color: var(--danger); }
 
-    .metric-box {
-      flex: 1;
-      background: #010409;
-      border: 1px solid var(--border-color);
-      border-radius: 6px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-    .metric-val { font-size: 24px; font-family: var(--font-mono); font-weight: 600; margin-bottom: 4px; }
-    .metric-lbl { font-size: 11px; color: var(--text-muted); text-transform: uppercase; }
-    .m-waiting { color: var(--accent); }
-    .m-active { color: var(--warning); }
-    .m-completed { color: var(--success); }
-    .m-failed { color: #ff7b72; }
-
-    /* Middle Row: Bull-Board Replica */
-    .bull-board {
+    /* Main Content */
+    .main-content {
       flex: 1;
       display: flex;
       flex-direction: column;
+      gap: 32px;
+      min-width: 0;
     }
-    .table-container {
+
+    /* Table */
+    .table-section {
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-panel);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .table-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .table-wrap {
       flex: 1;
       overflow-y: auto;
-      padding: 0;
     }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
     th {
-      background: #010409;
+      font-size: 12px;
       color: var(--text-muted);
       font-weight: 500;
-      text-align: left;
-      padding: 10px 16px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
-      border-bottom: 1px solid var(--border-color);
+      background: var(--bg-panel);
     }
     td {
-      padding: 10px 16px;
-      border-bottom: 1px solid var(--border-color);
-      font-family: var(--font-mono);
-      color: var(--text-main);
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
     }
-    tr:hover { background: #21262d; }
-    .job-id { color: var(--accent); }
-    .job-state-waiting { color: var(--accent); }
-    .job-state-active { color: var(--warning); }
-    .job-state-failed { color: #ff7b72; font-weight: 600; }
-    .payload { color: #a5d6ff; font-size: 11px; }
+    .job-id { font-family: var(--font-mono); color: var(--text-muted); }
+    .job-data { font-family: var(--font-mono); font-size: 12px; color: #d4d4d8; }
+    .job-trace { color: var(--danger); font-family: var(--font-mono); font-size: 11px; }
+    
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .b-waiting { background: #27272a; color: #a1a1aa; border: 1px solid #3f3f46; }
+    .b-active { background: rgba(245, 166, 35, 0.1); color: var(--warning); border: 1px solid rgba(245, 166, 35, 0.2); }
+    .b-failed { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.2); }
 
-    /* Bottom Row: Distributed Workers */
-    .terminals-row {
+    /* Terminals */
+    .terminals {
       display: flex;
       gap: 20px;
+      height: 250px;
     }
-    .terminal-panel {
+    .term {
       flex: 1;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-panel);
       display: flex;
       flex-direction: column;
+      overflow: hidden;
     }
-    .terminal-body {
+    .term-head {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .term-body {
       flex: 1;
-      background: #010409;
-      padding: 12px;
+      padding: 12px 16px;
       overflow-y: auto;
       font-family: var(--font-mono);
       font-size: 12px;
-      line-height: 1.6;
+      line-height: 1.7;
     }
-    .log-line { margin-bottom: 4px; display: flex; gap: 8px; }
-    .t-time { color: #484f58; }
-    .t-info { color: var(--text-main); }
-    .t-error { color: #ff7b72; font-weight: bold; }
-    .t-node { color: #d2a8ff; }
+    .t-line { display: flex; gap: 12px; margin-bottom: 2px; }
+    .t-time { color: #52525b; }
+    .t-msg { color: #d4d4d8; }
+    .t-err { color: var(--danger); }
 
   </style>
 </head>
 <body>
 
   <header>
-    <h1>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
-      ClearQueue Distributed Console
-    </h1>
-    <div style="font-size: 12px; color: #8b949e; display: flex; align-items: center; gap: 8px;">
-      <span style="display:inline-block; width:8px; height:8px; background:#238636; border-radius:50%;"></span>
-      Redis Connected
+    <h1>ClearQueue / Management</h1>
+    <div style="font-size: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 8px;">
+      <span style="display:inline-block; width:8px; height:8px; background:var(--success); border-radius:50%; box-shadow: 0 0 10px var(--success);"></span>
+      In-Memory Engine Online
     </div>
   </header>
 
-  <div class="grid-container">
-    
-    <!-- Top Row -->
-    <div class="top-row">
-      <div class="panel" style="flex: 1;">
-        <div class="panel-header">Infrastructure Controls</div>
-        <div class="control-panel">
-          <button class="btn btn-primary" id="btnInject">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-            Inject 10 Jobs
-          </button>
-          <button class="btn btn-danger" id="btnOutage">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-            <span id="outageText">Simulate DB Outage</span>
-          </button>
-          <button class="btn" id="btnRetry">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><polyline points="23 20 23 14 17 14"></polyline><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"></path></svg>
-            Retry Dead Letters
-          </button>
+  <div class="layout">
+    <div class="sidebar">
+      <div>
+        <div class="section-title">Queue Metrics</div>
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="m-val" id="m-waiting">0</span>
+            <span class="m-lbl">Waiting</span>
+          </div>
+          <div class="metric-card">
+            <span class="m-val" id="m-active" style="color: var(--warning)">0</span>
+            <span class="m-lbl">Active</span>
+          </div>
+          <div class="metric-card">
+            <span class="m-val" id="m-completed" style="color: var(--success)">0</span>
+            <span class="m-lbl">Completed</span>
+          </div>
+          <div class="metric-card">
+            <span class="m-val" id="m-failed" style="color: var(--danger)">0</span>
+            <span class="m-lbl">Dead Letters</span>
+          </div>
         </div>
       </div>
 
-      <div class="panel" style="flex: 2;">
-        <div class="panel-header">Redis Queue Metrics</div>
-        <div class="metrics-panel">
-          <div class="metric-box">
-            <div class="metric-val m-waiting" id="m-waiting">0</div>
-            <div class="metric-lbl">Waiting</div>
-          </div>
-          <div class="metric-box">
-            <div class="metric-val m-active" id="m-active">0</div>
-            <div class="metric-lbl">Active</div>
-          </div>
-          <div class="metric-box">
-            <div class="metric-val m-completed" id="m-completed">0</div>
-            <div class="metric-lbl">Completed</div>
-          </div>
-          <div class="metric-box">
-            <div class="metric-val m-failed" id="m-failed">0</div>
-            <div class="metric-lbl">Dead Letter (DLQ)</div>
-          </div>
+      <div>
+        <div class="section-title">Operations</div>
+        <div class="controls">
+          <button class="btn btn-primary" id="btnInject">Inject 10 Jobs</button>
+          <button class="btn btn-danger" id="btnOutage">Simulate DB Outage</button>
+          <button class="btn" id="btnRetry">Retry Dead Letters</button>
         </div>
       </div>
     </div>
 
-    <!-- Middle Row: Bull-Board Replica -->
-    <div class="panel bull-board">
-      <div class="panel-header">Bull-Board Observability Table</div>
-      <div class="table-container">
-        <table>
-          <thead>
-            <tr>
-              <th style="width: 15%">Job ID</th>
-              <th style="width: 15%">Status</th>
-              <th style="width: 40%">Payload (Data)</th>
-              <th style="width: 30%">Memory / Error Trace</th>
-            </tr>
-          </thead>
-          <tbody id="jobsTableBody">
-            <!-- Populated via SSE -->
-          </tbody>
-        </table>
+    <div class="main-content">
+      
+      <div class="table-section">
+        <div class="table-header">Observability (DLQ & Active)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 15%">Job ID</th>
+                <th style="width: 15%">Status</th>
+                <th style="width: 35%">Payload</th>
+                <th style="width: 35%">Diagnostic Trace</th>
+              </tr>
+            </thead>
+            <tbody id="jobsTable">
+              <!-- Populated via SSE -->
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
 
-    <!-- Bottom Row: Worker Nodes -->
-    <div class="terminals-row">
-      <div class="panel terminal-panel">
-        <div class="panel-header">Worker Node Alpha <span style="color:#238636;font-size:10px;">● Alive</span></div>
-        <div class="terminal-body" id="termAlpha"></div>
+      <div class="terminals">
+        <div class="term">
+          <div class="term-head">
+            <span>worker-alpha-01</span>
+            <span style="color: var(--success)">●</span>
+          </div>
+          <div class="term-body" id="termAlpha"></div>
+        </div>
+        <div class="term">
+          <div class="term-head">
+            <span>worker-beta-02</span>
+            <span style="color: var(--success)">●</span>
+          </div>
+          <div class="term-body" id="termBeta"></div>
+        </div>
       </div>
-      <div class="panel terminal-panel">
-        <div class="panel-header">Worker Node Beta <span style="color:#238636;font-size:10px;">● Alive</span></div>
-        <div class="terminal-body" id="termBeta"></div>
-      </div>
-    </div>
 
+    </div>
   </div>
 
   <script>
-    // State
     let outageActive = false;
-
-    // DOM Elements
     const btnInject = document.getElementById('btnInject');
     const btnOutage = document.getElementById('btnOutage');
-    const outageText = document.getElementById('outageText');
     const btnRetry = document.getElementById('btnRetry');
-    const jobsTableBody = document.getElementById('jobsTableBody');
+    const jobsTable = document.getElementById('jobsTable');
     const termAlpha = document.getElementById('termAlpha');
     const termBeta = document.getElementById('termBeta');
 
-    // Controls Logic
     btnInject.addEventListener('click', () => fetch('/api/admin/inject', { method: 'POST' }));
     btnRetry.addEventListener('click', () => fetch('/api/admin/retry', { method: 'POST' }));
     
@@ -325,72 +335,56 @@
       
       if (outageActive) {
         btnOutage.classList.add('active');
-        outageText.innerText = "DB Outage Active (Crash Workers)";
+        btnOutage.innerText = "DB Outage Active";
       } else {
         btnOutage.classList.remove('active');
-        outageText.innerText = "Simulate DB Outage";
+        btnOutage.innerText = "Simulate DB Outage";
       }
     });
 
-    // Helper to format table rows
-    function createJobRow(job, stateClass, stateName, errorTrace = null) {
+    function createRow(job, badgeClass, statusName, trace = "") {
       return `
         <tr>
-          <td class="job-id">#${job.id}</td>
-          <td class="${stateClass}">${stateName}</td>
-          <td class="payload">${JSON.stringify(job.data)}</td>
-          <td style="color: ${errorTrace ? '#ff7b72' : '#8b949e'}">${errorTrace ? errorTrace[0].substring(0,60)+'...' : '2.4 MB'}</td>
+          <td class="job-id">${job.id}</td>
+          <td><span class="badge ${badgeClass}">${statusName}</span></td>
+          <td class="job-data">${JSON.stringify(job.data)}</td>
+          <td class="job-trace">${trace ? trace[0] : '-'}</td>
         </tr>
       `;
     }
 
-    // SSE Connection
-    const eventSource = new EventSource('/api/logs');
+    const sse = new EventSource('/api/logs');
     
-    eventSource.onmessage = (event) => {
-      const data = JSON.parse(event.data);
+    sse.onmessage = (e) => {
+      const data = JSON.parse(e.data);
 
       if (data.type === 'metrics') {
-        // Update top metrics
         document.getElementById('m-waiting').innerText = data.counts.waiting;
         document.getElementById('m-active').innerText = data.counts.active;
         document.getElementById('m-completed').innerText = data.counts.completed;
         document.getElementById('m-failed').innerText = data.counts.failed;
 
-        // Update Table
         let rows = '';
-        data.jobs.failed.forEach(j => rows += createJobRow(j, 'job-state-failed', 'FAILED (DLQ)', j.stacktrace));
-        data.jobs.active.forEach(j => rows += createJobRow(j, 'job-state-active', 'ACTIVE'));
-        data.jobs.waiting.forEach(j => rows += createJobRow(j, 'job-state-waiting', 'WAITING'));
-        jobsTableBody.innerHTML = rows;
+        data.jobs.failed.forEach(j => rows += createRow(j, 'b-failed', 'FAILED', j.stacktrace));
+        data.jobs.active.forEach(j => rows += createRow(j, 'b-active', 'ACTIVE'));
+        data.jobs.waiting.forEach(j => rows += createRow(j, 'b-waiting', 'WAITING'));
+        jobsTable.innerHTML = rows;
       }
 
       if (data.type === 'log') {
-        // Append to appropriate terminal
         const term = data.node === 'Alpha' ? termAlpha : termBeta;
         const time = new Date().toLocaleTimeString('en-US', { hour12: false });
-        const textClass = data.isError ? 't-error' : 't-info';
+        const textClass = data.isError ? 't-err' : 't-msg';
         
-        const line = document.createElement('div');
-        line.className = 'log-line';
-        line.innerHTML = `<span class="t-time">[${time}]</span> <span class="t-node">[${data.node}]</span> <span class="${textClass}">${data.msg}</span>`;
-        
-        term.appendChild(line);
+        term.insertAdjacentHTML('beforeend', `
+          <div class="t-line">
+            <span class="t-time">${time}</span>
+            <span class="${textClass}">${data.msg}</span>
+          </div>
+        `);
         term.scrollTop = term.scrollHeight;
       }
     };
-
-    // Initial message
-    const lineA = document.createElement('div');
-    lineA.className = 'log-line';
-    lineA.innerHTML = `<span class="t-time">[System]</span> <span class="t-info">Worker Alpha initialized and polling Redis...</span>`;
-    termAlpha.appendChild(lineA);
-
-    const lineB = document.createElement('div');
-    lineB.className = 'log-line';
-    lineB.innerHTML = `<span class="t-time">[System]</span> <span class="t-info">Worker Beta initialized and polling Redis...</span>`;
-    termBeta.appendChild(lineB);
-
   </script>
 </body>
 </html>

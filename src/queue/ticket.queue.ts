@@ -1,49 +1,78 @@
-import { Queue, Worker, Job } from 'bullmq';
-import IORedis from 'ioredis';
-import { config } from '../config';
-import { categorizeTicket } from '../services/ai.service';
 import { queueEmitter } from '../routes/logs.routes';
+import { categorizeTicket } from '../services/ai.service';
 
-const connection = new IORedis(config.redisUrl, {
-  maxRetriesPerRequest: null,
-});
-
-export const ticketQueue = new Queue('support-tickets', { connection });
+export interface Job {
+  id: string;
+  name: string;
+  data: any;
+  status: 'waiting' | 'active' | 'completed' | 'failed';
+  stacktrace?: string[];
+  timestamp: number;
+}
 
 export let isDbOutageSimulated = false;
-
 export const setDbOutage = (status: boolean) => {
   isDbOutageSimulated = status;
 };
 
-// Broadcasts metrics every 1 second
-setInterval(async () => {
-  const [waiting, active, completed, failed] = await Promise.all([
-    ticketQueue.getWaitingCount(),
-    ticketQueue.getActiveCount(),
-    ticketQueue.getCompletedCount(),
-    ticketQueue.getFailedCount()
-  ]);
-  
-  // Also grab the latest jobs for the Bull-Board table
-  const waitingJobs = await ticketQueue.getWaiting(0, 4);
-  const activeJobs = await ticketQueue.getActive(0, 4);
-  const failedJobs = await ticketQueue.getFailed(0, 4);
-  
-  const extractData = (j: Job) => ({ id: j.id, name: j.name, data: j.data, stacktrace: j.stacktrace, timestamp: j.timestamp });
+class InMemoryQueue {
+  private jobs: Map<string, Job> = new Map();
+  private waitQueue: string[] = [];
 
-  queueEmitter.emit('event', {
-    type: 'metrics',
-    counts: { waiting, active, completed, failed },
-    jobs: {
-      waiting: waitingJobs.map(extractData),
-      active: activeJobs.map(extractData),
-      failed: failedJobs.map(extractData)
+  constructor(public name: string) {}
+
+  async add(name: string, data: any): Promise<Job> {
+    const id = Math.random().toString(36).substring(2, 9);
+    const job: Job = {
+      id,
+      name,
+      data,
+      status: 'waiting',
+      timestamp: Date.now()
+    };
+    this.jobs.set(id, job);
+    this.waitQueue.push(id);
+    return job;
+  }
+
+  async getWaiting(): Promise<Job[]> {
+    return this.waitQueue.map(id => this.jobs.get(id)!).filter(Boolean);
+  }
+
+  async getActive(): Promise<Job[]> {
+    return Array.from(this.jobs.values()).filter(j => j.status === 'active');
+  }
+
+  async getCompleted(): Promise<Job[]> {
+    return Array.from(this.jobs.values()).filter(j => j.status === 'completed');
+  }
+
+  async getFailed(): Promise<Job[]> {
+    return Array.from(this.jobs.values()).filter(j => j.status === 'failed');
+  }
+
+  async retryJob(id: string) {
+    const job = this.jobs.get(id);
+    if (job && job.status === 'failed') {
+      job.status = 'waiting';
+      job.stacktrace = undefined;
+      this.waitQueue.push(id);
     }
-  });
-}, 1000);
+  }
 
-const processJob = (nodeName: string) => async (job: Job) => {
+  getNextJob(): Job | null {
+    if (this.waitQueue.length === 0) return null;
+    const id = this.waitQueue.shift()!;
+    const job = this.jobs.get(id)!;
+    job.status = 'active';
+    return job;
+  }
+}
+
+export const ticketQueue = new InMemoryQueue('support-tickets');
+
+// Worker Simulation
+const processJob = async (nodeName: string, job: Job) => {
   const { customerId, message } = job.data;
   
   queueEmitter.emit('event', { type: 'log', node: nodeName, msg: `Picked up job ${job.id} for customer ${customerId}` });
@@ -52,23 +81,53 @@ const processJob = (nodeName: string) => async (job: Job) => {
   await new Promise(res => setTimeout(res, 800 + Math.random() * 500));
   
   if (isDbOutageSimulated) {
+    job.status = 'failed';
+    job.stacktrace = ['Error: Database Connection Timeout\n    at Object.query (/app/db.js:42:11)\n    at processJob (/app/worker.js:18:5)'];
     queueEmitter.emit('event', { type: 'log', node: nodeName, msg: `CRASH: Database connection timeout on job ${job.id}`, isError: true });
-    throw new Error('Database Connection Timeout');
+    queueEmitter.emit('event', { type: 'log', node: nodeName, msg: `Job ${job.id} FAILED -> Moved to DLQ.`, isError: true });
+    return;
   }
 
   const category = await categorizeTicket(message);
+  job.status = 'completed';
   queueEmitter.emit('event', { type: 'log', node: nodeName, msg: `Job ${job.id} resolved. Category: ${category}` });
 };
 
-// Initialize 2 Concurrent Workers to prove horizontal scaling
-export const workerA = new Worker('support-tickets', processJob('Alpha'), { connection, concurrency: 1 });
-export const workerB = new Worker('support-tickets', processJob('Beta'), { connection, concurrency: 1 });
-
-const attachListeners = (worker: Worker, name: string) => {
-  worker.on('failed', (job, err) => {
-    queueEmitter.emit('event', { type: 'log', node: name, msg: `Job ${job?.id} FAILED -> Moved to DLQ.`, isError: true });
-  });
+// Polling loop to simulate concurrent workers
+const workerLoop = async (nodeName: string) => {
+  while (true) {
+    const job = ticketQueue.getNextJob();
+    if (job) {
+      await processJob(nodeName, job);
+    } else {
+      await new Promise(res => setTimeout(res, 500));
+    }
+  }
 };
 
-attachListeners(workerA, 'Alpha');
-attachListeners(workerB, 'Beta');
+// Start 2 workers
+workerLoop('Alpha');
+workerLoop('Beta');
+
+// Metrics Emitter Loop
+setInterval(async () => {
+  const waiting = await ticketQueue.getWaiting();
+  const active = await ticketQueue.getActive();
+  const completed = await ticketQueue.getCompleted();
+  const failed = await ticketQueue.getFailed();
+
+  queueEmitter.emit('event', {
+    type: 'metrics',
+    counts: { 
+      waiting: waiting.length, 
+      active: active.length, 
+      completed: completed.length, 
+      failed: failed.length 
+    },
+    jobs: {
+      waiting: waiting.slice(0, 5),
+      active: active.slice(0, 5),
+      failed: failed.slice(0, 5)
+    }
+  });
+}, 1000);
